@@ -66,6 +66,31 @@ def set_navigation(ss, matrix, scale=False):
         ss.navigation_scale = size[0]
 
 
+def frame_object(context, obj):
+    """Frame evaluated world bounds by translating the tracked view, without moving the object."""
+    ss = context.window_manager.xr_session_state
+    if ss is None or not bpy.types.XrSessionState.is_running(context):
+        return
+    evaluated = obj.evaluated_get(context.evaluated_depsgraph_get())
+    corners = [evaluated.matrix_world @ Vector(corner) for corner in evaluated.bound_box]
+    center = sum(corners, Vector()) / len(corners)
+    rotation = Quaternion(ss.viewer_pose_rotation)
+    inverse = rotation.inverted()
+    forward = rotation @ Vector((0.0, 0.0, -1.0))
+    # Fit every corner inside a conservative 50-degree cone and past the near plane.
+    settings = context.window_manager.xr_session_settings
+    near = settings.clip_start * ss.viewer_scale
+    slope = math.tan(math.radians(25.0))
+    relative = [inverse @ (corner - center) for corner in corners]
+    distance = max(max(p.z + max(abs(p.x), abs(p.y)) / slope for p in relative),
+                   max(p.z for p in relative) + near * 2.0, 0.35 * ss.viewer_scale)
+    target = center - forward * distance
+    far = (distance - min(p.z for p in relative)) / ss.viewer_scale
+    if far >= settings.clip_end:
+        settings.clip_end = far * 1.1
+    ss.navigation_location = Vector(ss.navigation_location) + (target - Vector(ss.viewer_pose_location))
+
+
 def ramp(value):
     """Stick value past the dead zone, rescaled to 0..1 and eased."""
     t = min(max((abs(value) - DEAD_ZONE) / (1.0 - DEAD_ZONE), 0.0), 1.0)

@@ -288,7 +288,7 @@ def _draw_cursors(context, ss, settings, xr):
 
 def _draw_panel(context, ss, settings, xr):
     """The hand panel and timeline, faded in and out by presence.py; hidden, its ghost."""
-    if not settings.show_panel:
+    if not settings.show_panel and not menus.frame_picker_open():
         return
     main = actions.main_index(context)
     aim = operators.controller_pose(ss.controller_aim_location_get(context, main),

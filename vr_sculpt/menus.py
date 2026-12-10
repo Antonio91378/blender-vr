@@ -213,6 +213,35 @@ def open_picker(title, options, current, on_select):
     }
 
 
+def frame_picker_open():
+    return _picker is not None and _picker.get("frame_objects", False)
+
+
+def toggle_frame_picker(context):
+    """Choose geometry in the active view layer, using the hand panel's paginated picker."""
+    from . import navigation
+
+    if frame_picker_open():
+        close_picker()
+        return
+
+    def can_frame(obj):
+        return (obj.type in {'MESH', 'CURVE', 'CURVES', 'SURFACE', 'FONT', 'META', 'VOLUME', 'POINTCLOUD',
+                             'GREASEPENCIL'} and obj.visible_get(view_layer=context.view_layer))
+
+    names = sorted((obj.name for obj in context.view_layer.objects if can_frame(obj)), key=str.casefold)
+    active = context.view_layer.objects.active
+
+    def choose(name):
+        obj = context.view_layer.objects.get(name)
+        if obj is not None and can_frame(obj):
+            navigation.frame_object(context, obj)
+
+    open_picker("Frame Object" if names else "No visible geometry", [Option(name, name) for name in names],
+                active.name if active else None, choose)
+    _picker["frame_objects"] = True
+
+
 def close_picker():
     global _picker
     _picker = None
@@ -282,7 +311,7 @@ def _picker_rows():
         options = [o for o in p["options"] if o.category == p["category"]]
         # Options with a picture (brushes) go two to a row, so their names fit beside it; each row is a
         # segmented control of its own.
-        cols = 2 if any(o.image is not None for o in options) else PICKER_COLS
+        cols = 1 if frame_picker_open() else (2 if any(o.image is not None for o in options) else PICKER_COLS)
         cells = [vr_ui.segment("opt_" + str(o.value), o.label, (lambda v=o.value: _pick(v)), o.value == p["current"],
                                f"picker_{i // cols}", image=o.image) if o.image is not None else
                  vr_ui.button("opt_" + str(o.value), o.label, (lambda v=o.value: _pick(v)),

@@ -712,7 +712,7 @@ offset and display options; **VR Extras** has the grid, navigation, hands
 | Left stick | Walk / fly (move) | Same | Same | Same | Same | Same | Same | Same |
 | Right stick | Walk: snap turn. Fly: up/down, turn | Same | Same | Same | Same | Same | Same | Same |
 | Left stick click | Pin / unpin the hand panel (Reveal Always: hide / show it) | Same | Same | Same | Same | Same | Same | Same |
-| Right stick click | Next radius (1, 2, 4, 8, 16 cm) | Same | Same | Next paint radius | Weights: next brush radius | Next IK chain length (1-4) | Hands on / off | Same |
+| Right stick click | Open / close Frame Object | Same | Same | Same | Same | Same | Same | Same |
 | Right trigger on a motion path key | Drag the key | Same | Same | Same | Same | Same | Same | Same |
 | Either trigger on a gizmo handle | | Move along / turn around / size along that axis; the outer ring sizes evenly | | | | | | Light, Refs: same as Model |
 | Grip | Hold the world: move, turn (Grip setting); both grips also zoom | Same | Same | Same | Same | Same | Same | Same |
@@ -724,8 +724,17 @@ trigger = middle button, B = right click, right stick = scroll wheel.
 Pointing at its title bar: drag to move it, or press Keyboard / Hide.
 
 Left-handed (**gear** > Handed > Left), swap Left and Right in this table:
-Y and B trade jobs, so do the sticks, their clicks and the triggers. It
-switches live, no session restart needed.
+Y and B trade jobs, so do stick movement and the triggers. **Frame Object**
+stays on the physical right stick. It switches live, no session restart needed.
+
+**Frame Object** lists visible geometry in the active view layer, including
+geometry far from the origin. While in VR, click the right stick, point at an
+object in the hand panel, and press the main trigger. The headset view moves
+to fit the object in front of you, preserving the original Studio RM coordinates.
+
+To show headset and controller tracking in the Outliner, press **N** in the
+3D Viewport and enable **VR → VR Extras → Tracking → Objects**. While in VR,
+expand **VR Tracking** for **VR Headset**, **VR Hand Left**, and **VR Hand Right**.
 
 Trigger teleport and the stock stick navigation are replaced while "Sculpt
 With Triggers" is on. The setting applies when the VR session starts.

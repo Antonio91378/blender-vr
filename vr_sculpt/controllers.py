@@ -136,6 +136,7 @@ def hints(s, info):
     if getattr(s, "left_handed", False):
         # The roles above are the right-handed ones; the buttons and sticks swap with the hands.
         left, right = right, left
+    right['stick_click'] = ("here", "Frame object")
     return {'left': left, 'right': right}
 
 

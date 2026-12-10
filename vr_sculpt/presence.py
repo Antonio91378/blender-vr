@@ -74,7 +74,7 @@ def update(context, ss, using=False, now=None):
     """Advance the show / hide state and the fade; returns the panel's alpha. using: the main
     controller points at the panel or its ghost, or holds one of its widgets. A held off-hand
     trigger dims the panel too (dim(); the returned alpha doesn't include it)."""
-    from . import operators  # operators imports this module
+    from . import menus, operators  # operators imports this module
     settings = context.scene.vr_sculpt
     now = time.monotonic() if now is None else now
     s = _state
@@ -92,7 +92,7 @@ def update(context, ss, using=False, now=None):
     wants = settings.show_panel and (pinned or using or rule(settings, s["wrist"], s["gaze"]))
     if wants:
         s["until"] = now + (0.0 if pinned else LINGER)
-    shown = settings.show_panel and (wants or now < s["until"])
+    shown = menus.frame_picker_open() or (settings.show_panel and (wants or now < s["until"]))
     if shown and not s["shown"] and not pinned and not rule(settings, False, False):
         tick(context, ss, off, 0.12, 0.02)  # A tap on the off hand: the panel is there.
     s["shown"] = shown

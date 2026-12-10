@@ -138,7 +138,7 @@ def _pick_handler(context, settings, hand, pose, tip_pose, scale, value):
     """Panel press, grab, create or draw for this trigger press; None means sculpt (or nothing)."""
     ss = context.window_manager.xr_session_state
     off = actions.is_off_hand(hand, context)
-    if settings.show_panel and not off and ss is not None and presence.shown(context, ss):
+    if not off and ss is not None and presence.shown(context, ss):
         widgets, hit, _m, _h = interactions.panel_pointer(context, ss, pose)
         if hit is not None:
             # A press anywhere on the panel belongs to the panel, even between widgets.
@@ -516,7 +516,7 @@ class VRSCULPT_OT_cycle_radius(bpy.types.Operator):
     """Main-hand stick click: next brush radius (Pose: IK chain length; Rig: weight brush radius; Retopo: size;
     Physics: hands on or off). Off-hand stick click: pin or unpin the hand panel (Reveal Always: hide or show it)"""
     bl_idname = "vrsculpt.cycle_radius"
-    bl_label = "VR Next Radius / Pin Panel"
+    bl_label = "VR Frame Object / Stick Click"
     bl_options = {'INTERNAL'}
 
     off_hand: BoolProperty(name="Off Hand", options={'SKIP_SAVE'})
@@ -540,6 +540,10 @@ class VRSCULPT_OT_cycle_radius(bpy.types.Operator):
         return {'FINISHED'}
 
     def invoke(self, context, event):
+        if event.xr and event.xr.user_path == actions.HANDS[1]:
+            menus.toggle_frame_picker(context)
+            haptic(context, event.xr.user_path, 0.4, 0.03)
+            return {'FINISHED'}
         if event.xr:
             self.off_hand = actions.is_off_hand(event.xr.user_path, context)
         self.execute(context)

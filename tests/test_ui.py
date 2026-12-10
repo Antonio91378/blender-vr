@@ -559,8 +559,8 @@ def test_controller_hints():
     s.engine = 'NATIVE'
     check(label('right', 'trigger', Info(native_brush="Clay Strips")) == "Clay", "native brushes by short name")
     s.engine, s.brush = 'PYTHON', 'DRAW'
-    check(label('right', 'top') == "Next brush" and label('right', 'stick_click') == "Brush size",
-          "Sculpt: B next brush, stick click brush size")
+    check(label('right', 'top') == "Next brush" and label('right', 'stick_click') == "Frame object",
+          "Sculpt: B next brush, stick click frames objects")
 
     s.mode = 'MODEL'
     check(label('right', 'trigger', Info(primitive="Torus")) == "Add Torus", "Model: the right trigger adds")
@@ -573,8 +573,8 @@ def test_controller_hints():
     check(label('right', 'trigger') == "Mark hard" and label('left', 'trigger') == "Clear marks",
           "edge marks: right marks, left clears")
     s.model_mark = 'NONE'
-    check(label('right', 'top') == "Next shape" and label('right', 'stick_click') is None,
-          "Model: B next shape; the stick click has nothing to say")
+    check(label('right', 'top') == "Next shape" and label('right', 'stick_click') == "Frame object",
+          "Model: B next shape; stick click frames objects")
 
     s.mode, s.draw_tool, s.draw_style = 'DRAW', 'DRAW', 'RIBBON'
     check(label('right', 'trigger') == "Ribbon" and label('right', 'top') == "Undo stroke", "Draw: the style; B undoes")
@@ -594,8 +594,8 @@ def test_controller_hints():
     s.mode, s.pose_tool = 'POSE', 'IK'
     check(label('right', 'trigger', Info(has_rig=True)) == "Pose IK" and label('right', 'top') == "FK",
           "Pose: the tool, and B switches to the other")
-    check(label('right', 'trigger') == "Move object" and label('right', 'stick_click') == "IK chain",
-          "no rig: moves objects; stick click: IK chain")
+    check(label('right', 'trigger') == "Move object" and label('right', 'stick_click') == "Frame object",
+          "no rig: moves objects; stick click frames objects")
     s.pose_tool = 'FK'
 
     s.mode, s.tool = 'TOOLS', 'CAMERA'
@@ -1139,8 +1139,11 @@ def test_left_handed():
         check(actions.by_role(("L", "R")) == ("R", "L"), "by_role: (off hand's, main hand's)")
 
         lefty = controllers.hints(s, controllers.Info())
-        check(lefty['left'] == right_handed['right'] and lefty['right'] == right_handed['left'],
-              "the button hints swap controllers")
+        for left, right in (('left', 'right'), ('right', 'left')):
+            check({k: v for k, v in lefty[left].items() if k != 'stick_click'} ==
+                  {k: v for k, v in right_handed[right].items() if k != 'stick_click'},
+                  "the other button hints swap controllers")
+        check(lefty['right']['stick_click'][1] == "Frame object", "framing stays on the physical right")
         check(lefty['left']['trigger'][1] == "Draw" and lefty['right']['trigger'][1] == "Draw, inverted",
               "Sculpt: the left trigger draws, the right one inverts")
         check(controllers.legend_alpha(1, 1.0, 1.0, actions.off_index()) == 0.0 and
@@ -1201,7 +1204,9 @@ def test_left_handed():
         radius = operators.VRSCULPT_OT_cycle_radius
         op = type("H", (), {"execute": radius.execute, "invoke": radius.invoke, "off_hand": False})()
         op.invoke(fctx, tm.FakeEvent('XR_ACTION', 'PRESS', tm.FakeXR((0, 0, 0), hand=actions.HANDS[1])))
-        check(op.off_hand and not s.panel_pin, "the right stick click unpins the panel")
+        check(menus.frame_picker_open() and s.panel_pin, "the right stick opens the framing picker")
+        op.invoke(fctx, tm.FakeEvent('XR_ACTION', 'PRESS', tm.FakeXR((0, 0, 0), hand=actions.HANDS[1])))
+        check(not menus.frame_picker_open(), "clicking again closes the framing picker")
     finally:
         s.left_handed = False
         s.panel_pin = False
