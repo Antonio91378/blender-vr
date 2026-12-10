@@ -716,7 +716,7 @@ offset and display options; **VR Extras** has the grid, navigation, hands
 | Right trigger on a motion path key | Drag the key | Same | Same | Same | Same | Same | Same | Same |
 | Either trigger on a gizmo handle | | Move along / turn around / size along that axis; the outer ring sizes evenly | | | | | | Light, Refs: same as Model |
 | Grip | Hold the world: move, turn (Grip setting); both grips also zoom | Same | Same | Same | Same | Same | Same | Same |
-| A / X | Blender's stock VR navigation reset (unchanged) | Same | Same | Same | Same | Same | Same | Same |
+| A / X | Reset position and rotation, preserving zoom | Same | Same | Same | Same | Same | Same | Same |
 
 Pointing at the desktop screen (in any mode, unless the tip is touching
 something you're working on): right trigger = left mouse button, left
@@ -733,13 +733,12 @@ object in the hand panel, and press the main trigger. The headset view moves
 to fit the object in front of you, preserving the original Studio RM coordinates.
 
 The picker also has **Native Floor** and **Edit Mode** switches. Native Floor
-controls Blender's XR **Display Grid Floor**. The grid stays on the world XY
-plane at Z=0, and framing raises the XR far clip distance when that plane
-is farther away than the geometry. The desktop XR mirror has separate floor
-and clipping options, which the add-on synchronizes while using Native Floor.
-The native floor can be occluded by terrain. Look down toward an open area.
-In **VR Extras → Grid**, **Copy Floor Diagnostics** captures the last frame,
-XR and mirror settings, viewing direction and possible geometry occlusion.
+controls Blender's XR **Display Grid Floor**. The native grid uses a fixed,
+adjustable **Floor Clip End** under **VR Extras → Grid**, defaulting to 20,000.
+Blender itself fades the native grid and picks its visible line spacing.
+Head movement changes neither the clip setting nor navigation zoom. Use both
+grips to zoom. XR mirror settings follow the floor control during the session.
+**Copy Floor Diagnostics** captures the frame, zoom, and floor visibility rays.
 
 After choosing a mesh, reopen **Frame Object** and toggle **Edit Mode** to
 enter or exit Blender's native mesh Edit Mode with vertex selection active.

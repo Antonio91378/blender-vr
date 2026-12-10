@@ -103,6 +103,10 @@ def _patch(session_state):
             continue
         ami.op = "vrsculpt.navigate"
         ami.op_mode = 'MODAL'
+    # Preserve the user's grip zoom when A/X resets the navigation position and rotation.
+    reset = items.find("nav_reset")
+    if reset is not None and reset.op_properties is not None:
+        reset.op_properties.scale = False
     # Grips: our grab, which also turns the world (Blender's only moves and zooms).
     ami = items.find(navigation.GRAB_ACTION)
     if ami:
@@ -131,6 +135,9 @@ def on_xr_session_start_pre(_context):
         return
     # Our cursor is drawn by an add-on draw handler, which the headset only shows with this on.
     context.window_manager.xr_session_settings.show_custom_overlays = True
+    from . import navigation
+    if context.scene.vr_sculpt.enabled and context.window_manager.xr_session_settings.show_floor:
+        navigation.apply_native_floor_range(context)
     # Draw mode's Note strokes are annotations.
     context.window_manager.xr_session_settings.show_annotation = True
     # Our own controllers instead of Blender's (put back when the session ends).

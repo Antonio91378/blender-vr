@@ -93,15 +93,36 @@ def set_navigation(ss, matrix, scale=False):
 
 _last_floor_frame = None
 _mirror_settings = {}
+_floor_clip = None
 
 
-def ensure_native_floor_range(settings, viewer_z, viewer_scale, forward_z=0.5):
-    """Allow for both the XR projection and the native grid's world-space fading."""
-    if settings.show_floor:
-        # A shallow sightline reaches the floor much farther away than the height alone.
-        # Bound the adjustment at about nine degrees to avoid an unbounded horizon range.
-        world_range = 2.0 * abs(viewer_z) / max(0.15, min(0.5, abs(forward_z)))
-        settings.clip_end = max(settings.clip_end, world_range, world_range / viewer_scale)
+def apply_native_floor_range(context, geometry_clip=0.0):
+    """Apply a fixed clip range without reading or writing the tracked head pose or zoom."""
+    global _floor_clip
+    settings = context.window_manager.xr_session_settings
+    current = settings.clip_end
+    baseline = current
+    if _floor_clip is not None and _floor_clip[0] == settings and _floor_clip[2] == current:
+        baseline = _floor_clip[1]
+    baseline = max(baseline, geometry_clip)
+    target = max(baseline, context.scene.vr_sculpt.native_floor_clip_end) if settings.show_floor else baseline
+    if target != current:
+        settings.clip_end = target
+    _floor_clip = (settings, baseline, settings.clip_end) if settings.show_floor else None
+    sync_native_floor_mirrors(context, settings)
+
+
+def restore_native_floor_range():
+    global _floor_clip
+    if _floor_clip is not None:
+        settings, baseline, applied = _floor_clip
+        try:
+            if settings.clip_end == applied:
+                settings.clip_end = baseline
+        except ReferenceError:
+            pass
+        _floor_clip = None
+    restore_native_floor_mirrors()
 
 
 def mirror_views(context):
@@ -114,14 +135,16 @@ def mirror_views(context):
 
 def sync_native_floor_mirrors(context, settings):
     for area, view in mirror_views(context):
-        for owner, attr, value in (
+        for owner, attr, minimum in (
                 (view.overlay, "show_floor", settings.show_floor),
-                (view.overlay, "show_overlays", view.overlay.show_overlays or settings.show_floor),
-                (view, "clip_end", max(view.clip_end, settings.clip_end) if settings.show_floor else view.clip_end)):
+                (view.overlay, "show_overlays", settings.show_floor),
+                (view, "clip_end", settings.clip_end if settings.show_floor else 0.0)):
             key = (owner.as_pointer(), attr)
             current = getattr(owner, attr)
+            record = _mirror_settings.get(key)
+            original = record[1] if record is not None and record[2] == current else current
+            value = minimum if attr == "show_floor" else max(original, minimum)
             if current != value:
-                original = _mirror_settings[key][1] if key in _mirror_settings else current
                 setattr(owner, attr, value)
                 _mirror_settings[key] = (owner, original, getattr(owner, attr))
         area.tag_redraw()
@@ -141,11 +164,8 @@ def toggle_native_floor(context):
     wm = context.window_manager
     settings = wm.xr_session_settings
     settings.show_floor = not settings.show_floor
-    ss = wm.xr_session_state
-    if ss is not None:
-        forward = Quaternion(ss.viewer_pose_rotation) @ Vector((0.0, 0.0, -1.0))
-        ensure_native_floor_range(settings, ss.viewer_pose_location[2], ss.viewer_scale, forward.z)
-        sync_native_floor_mirrors(context, settings)
+    if wm.xr_session_state is not None:
+        apply_native_floor_range(context)
 
 
 def floor_ray(context, head, direction):
@@ -172,6 +192,7 @@ def floor_diagnostics(context):
     report = {
         "blender": bpy.app.version_string,
         "native_floor": settings.show_floor,
+        "fixed_floor_clip_end": context.scene.vr_sculpt.native_floor_clip_end,
         "xr_shading": settings.shading.type,
         "xr_xray": settings.shading.show_xray,
         "xr_clip_start": settings.clip_start,
@@ -185,7 +206,7 @@ def floor_diagnostics(context):
         head = Vector(ss.viewer_pose_location)
         forward = Quaternion(ss.viewer_pose_rotation) @ Vector((0.0, 0.0, -1.0))
         towards_floor = Vector((0.0, 0.0, -1.0 if head.z >= 0.0 else 1.0))
-        report.update(viewer_position=list(head), viewer_scale=ss.viewer_scale,
+        report.update(viewer_position=list(head), viewer_scale=ss.viewer_scale, navigation_scale=ss.navigation_scale,
                       viewer_forward=list(forward), looking_ray=floor_ray(context, head, forward),
                       vertical_ray=floor_ray(context, head, towards_floor))
     return json.dumps(report, indent=2)
@@ -213,11 +234,7 @@ def frame_object(context, obj):
                    max(p.z for p in relative) + near * 2.0, 0.35 * ss.viewer_scale)
     target = center - forward * distance
     far = (distance - min(p.z for p in relative)) / ss.viewer_scale
-    if far >= settings.clip_end:
-        settings.clip_end = far * 1.1
-    ensure_native_floor_range(settings, target.z, ss.viewer_scale, forward.z)
-    if settings.show_floor:
-        sync_native_floor_mirrors(context, settings)
+    apply_native_floor_range(context, geometry_clip=far * 1.1)
     _last_floor_frame = {
         "object": obj.name, "bounds_min_z": min(c.z for c in corners), "bounds_max_z": max(c.z for c in corners),
         "viewer_before": list(ss.viewer_pose_location), "target": list(target), "viewer_scale": ss.viewer_scale,
@@ -565,6 +582,6 @@ def register():
 
 
 def unregister():
-    restore_native_floor_mirrors()
+    restore_native_floor_range()
     bpy.utils.unregister_class(VRSCULPT_OT_grab)
     bpy.utils.unregister_class(VRSCULPT_OT_navigate)

@@ -30,7 +30,7 @@ def _tick():
         _rest_tick(context)
         if not operators.session_running(context):
             navigation.reset_translation()
-            navigation.restore_native_floor_mirrors()
+            navigation.restore_native_floor_range()
             menus.clear_framed_mesh()
             if puppet.active():
                 puppet.end_session(context)

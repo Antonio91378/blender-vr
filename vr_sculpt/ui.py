@@ -277,7 +277,11 @@ class VIEW3D_PT_vr_extras(bpy.types.Panel):
         col.prop(settings, "grid_snap", text="Snap")
         col.prop(settings, "grid_size", text="Size")
         xr_settings = context.window_manager.xr_session_settings
-        col.prop(xr_settings, "show_floor", text="Native Floor")
+        if operators.session_running(context):
+            col.operator("vrsculpt.toggle_native_floor", depress=xr_settings.show_floor)
+        else:
+            col.prop(xr_settings, "show_floor", text="Native Floor")
+        col.prop(settings, "native_floor_clip_end")
         if xr_settings.shading.type == 'SOLID':
             col.prop(xr_settings.shading, "show_xray", text="XR X-Ray")
         col.operator("vrsculpt.copy_floor_diagnostics", icon='COPYDOWN')
@@ -414,6 +418,17 @@ class VRSCULPT_OT_forget_controllers(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class VRSCULPT_OT_toggle_native_floor(bpy.types.Operator):
+    """Show or hide Blender's native XR floor"""
+
+    bl_idname = "vrsculpt.toggle_native_floor"
+    bl_label = "Native Floor"
+
+    def execute(self, context):
+        navigation.toggle_native_floor(context)
+        return {'FINISHED'}
+
+
 class VRSCULPT_OT_copy_floor_diagnostics(bpy.types.Operator):
     """Copy the native XR floor state, framing coordinates and visibility rays"""
 
@@ -427,7 +442,8 @@ class VRSCULPT_OT_copy_floor_diagnostics(bpy.types.Operator):
 
 
 classes = (VIEW3D_PT_vr_sculpt, VIEW3D_PT_vr_extras, VIEW3D_PT_vr_primitive, VRSCULPT_OT_choose_primitive,
-           VRSCULPT_OT_fetch_controllers, VRSCULPT_OT_forget_controllers, VRSCULPT_OT_copy_floor_diagnostics)
+           VRSCULPT_OT_fetch_controllers, VRSCULPT_OT_forget_controllers,
+           VRSCULPT_OT_toggle_native_floor, VRSCULPT_OT_copy_floor_diagnostics)
 
 
 def register():
