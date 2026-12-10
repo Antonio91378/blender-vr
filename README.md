@@ -732,9 +732,15 @@ geometry far from the origin. While in VR, click the right stick, point at an
 object in the hand panel, and press the main trigger. The headset view moves
 to fit the object in front of you, preserving the original Studio RM coordinates.
 
-The picker also has **Floor Grid** and **Vertices** switches. Floor Grid
-adds a local reference grid below the framed object. Vertices overlays the
-source mesh's vertices for inspection while you continue to navigate in VR.
+The picker also has **Native Floor** and **Edit Mode** switches. Native Floor
+controls Blender's XR **Display Grid Floor**. The grid stays on the world XY
+plane at Z=0, and framing raises the XR far clip distance when that plane
+is farther away than the geometry. Look down to see the floor.
+
+After choosing a mesh, reopen **Frame Object** and toggle **Edit Mode** to
+enter or exit Blender's native mesh Edit Mode with vertex selection active.
+VR navigation remains available. Use Blender's native editing controls to
+change the mesh.
 
 For Windows updates, end the VR session and disable both **VR Sculpt** and
 **VR Sculpt Datamine** before selecting **Install from Disk**. Keep Blender

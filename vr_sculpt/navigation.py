@@ -90,6 +90,23 @@ def set_navigation(ss, matrix, scale=False):
         ss.navigation_scale = size[0]
 
 
+def ensure_native_floor_range(settings, viewer_z, viewer_scale):
+    """Keep the native XY plane within Blender's XR clip range and floor grid fade."""
+    if settings.show_floor:
+        # Include the floor when looking down at a shallow angle (~30 degrees).
+        # Blender's XR floor can start fading at half the far clip distance.
+        settings.clip_end = max(settings.clip_end, 4.0 * abs(viewer_z) / viewer_scale)
+
+
+def toggle_native_floor(context):
+    wm = context.window_manager
+    settings = wm.xr_session_settings
+    settings.show_floor = not settings.show_floor
+    ss = wm.xr_session_state
+    if ss is not None:
+        ensure_native_floor_range(settings, ss.viewer_pose_location[2], ss.viewer_scale)
+
+
 def frame_object(context, obj):
     """Frame evaluated world bounds with a one-time navigation translation."""
     global _frame_generation
@@ -113,10 +130,11 @@ def frame_object(context, obj):
     far = (distance - min(p.z for p in relative)) / ss.viewer_scale
     if far >= settings.clip_end:
         settings.clip_end = far * 1.1
+    ensure_native_floor_range(settings, target.z, ss.viewer_scale)
     reset_translation()
     translate(ss, (float(t) - float(v) for t, v in zip(target, ss.viewer_pose_location)))
     _frame_generation += 1
-    return corners
+    return True
 
 
 def ramp(value):

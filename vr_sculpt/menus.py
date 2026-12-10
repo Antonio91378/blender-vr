@@ -192,6 +192,56 @@ PICKER_COLS = 3
 PICKER_ROWS = 6
 
 _picker = None
+_framed_mesh = None
+
+
+def clear_framed_mesh():
+    global _framed_mesh
+    _framed_mesh = None
+
+
+def edit_mesh_target(context):
+    if context.mode == 'EDIT_MESH':
+        return context.edit_object
+    if _framed_mesh is not None and _framed_mesh[0] == context.scene.name:
+        obj = context.view_layer.objects.get(_framed_mesh[1])
+        if (obj is not None and obj.type == 'MESH' and obj.is_editable and obj.data.is_editable
+                and obj.visible_get(view_layer=context.view_layer)):
+            return obj
+    return None
+
+
+def toggle_mesh_edit(context):
+    obj = edit_mesh_target(context)
+    if obj is None:
+        return False
+    window, view = _desktop_view(context)
+    override = {}
+    if view is not None:
+        override.update(window=window, area=view[0], region=view[1])
+    elif not bpy.app.background:
+        return False
+    with context.temp_override(**override):
+        if obj.mode == 'EDIT':
+            return 'FINISHED' in bpy.ops.object.mode_set(mode='OBJECT')
+        active = context.view_layer.objects.active
+        if active is not None and active.mode != 'OBJECT':
+            set_object_mode(context, active, 'OBJECT')
+            if active.mode != 'OBJECT':
+                return False
+        for selected in context.selected_objects:
+            if selected != obj:
+                selected.select_set(False)
+        obj.select_set(True)
+        context.view_layer.objects.active = obj
+        if not bpy.ops.object.mode_set.poll():
+            return False
+        if 'FINISHED' not in bpy.ops.object.mode_set(mode='EDIT'):
+            return False
+        context.scene.tool_settings.mesh_select_mode = (True, False, False)
+        if view is not None:
+            view[0].spaces.active.overlay.show_overlays = True
+    return True
 
 
 class Option:
@@ -219,7 +269,7 @@ def frame_picker_open():
 
 def toggle_frame_picker(context):
     """Choose geometry in the active view layer, using the hand panel's paginated picker."""
-    from . import grid, navigation
+    from . import navigation
 
     if frame_picker_open():
         close_picker()
@@ -233,11 +283,10 @@ def toggle_frame_picker(context):
     active = context.view_layer.objects.active
 
     def choose(name):
+        global _framed_mesh
         obj = context.view_layer.objects.get(name)
-        if obj is not None and can_frame(obj):
-            corners = navigation.frame_object(context, obj)
-            if corners is not None:
-                grid.set_frame(context.scene, obj, corners)
+        if obj is not None and can_frame(obj) and navigation.frame_object(context, obj):
+            _framed_mesh = (context.scene.name, obj.name) if obj.type == 'MESH' else None
 
     open_picker("Frame Object" if names else "No visible geometry", [Option(name, name) for name in names],
                 active.name if active else None, choose)
@@ -302,12 +351,17 @@ def _picker_rows(context):
     out = [[vr_ui.icon_button("picker_back", "back", _back, "Back"),
             vr_ui.title(p["category"] if in_category else p["title"], p["title"] if in_category else "")]]
     if frame_picker_open():
-        settings = context.scene.vr_sculpt
+        from . import navigation
+
+        xr_settings = context.window_manager.xr_session_settings
+        obj = edit_mesh_target(context)
+        edit_button = (vr_ui.toggle("frame_edit", "Edit Mode", obj.mode == 'EDIT',
+                                    lambda: toggle_mesh_edit(context))
+                       if obj is not None else vr_ui.label("Frame a mesh to edit"))
         out.append([
-            vr_ui.toggle("frame_grid", "Floor Grid", settings.frame_grid, _toggle(settings, "frame_grid"),
-                         icon="grid"),
-            vr_ui.toggle("frame_vertices", "Vertices", settings.frame_vertices,
-                         _toggle(settings, "frame_vertices")),
+            vr_ui.toggle("frame_grid", "Native Floor", xr_settings.show_floor,
+                         lambda: navigation.toggle_native_floor(context), icon="grid"),
+            edit_button,
         ])
     if p["category"] is None:
         current_cat = next((o.category for o in p["options"] if o.value == p["current"]), None)

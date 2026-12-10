@@ -31,6 +31,7 @@ def _on_data_swap(*_args):
     global data_generation
     data_generation += 1
     drop_state()
+    menus.clear_framed_mesh()
     snapping.clear()
     brushes.forget_caches()
     strokes.forget_caches()
@@ -143,6 +144,9 @@ def _pick_handler(context, settings, hand, pose, tip_pose, scale, value):
         if hit is not None:
             # A press anywhere on the panel belongs to the panel, even between widgets.
             return interactions.UIPress(context, ss, vr_ui.hit_test(widgets, *hit), hit)
+    if context.mode == 'EDIT_MESH':
+        # Native mesh editing owns the geometry; only the panel and desktop input are used here.
+        return desktop.pick(context, ss, hand, pose) if settings.show_desktop and ss is not None else None
     # A gizmo handle on the selected object, with either hand (before the desktop screen behind it).
     handler = gizmo.pick(context, hand, tip_pose, scale)
     if handler is not None:
@@ -246,7 +250,7 @@ class VRSCULPT_OT_stroke(bpy.types.Operator):
         if self.handler is not None:
             haptic(context, self.hand, 0.5, 0.03)
             return self._start_modal(context)
-        if settings.mode != 'SCULPT':
+        if context.mode == 'EDIT_MESH' or settings.mode != 'SCULPT':
             return {'CANCELLED'}  # E.g. the Edit tool with no stroke in reach.
 
         obj = sculpt_target(context)

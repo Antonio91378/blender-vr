@@ -276,8 +276,7 @@ class VIEW3D_PT_vr_extras(bpy.types.Panel):
         col.prop(settings, "grid_show", text="Show")
         col.prop(settings, "grid_snap", text="Snap")
         col.prop(settings, "grid_size", text="Size")
-        col.prop(settings, "frame_grid")
-        col.prop(settings, "frame_vertices")
+        col.prop(context.window_manager.xr_session_settings, "show_floor", text="Native Floor")
 
         col = layout.column(heading="Navigation")
         col.prop(settings, "nav_mode", text="Thumbsticks")
