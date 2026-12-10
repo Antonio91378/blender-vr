@@ -735,7 +735,11 @@ to fit the object in front of you, preserving the original Studio RM coordinates
 The picker also has **Native Floor** and **Edit Mode** switches. Native Floor
 controls Blender's XR **Display Grid Floor**. The grid stays on the world XY
 plane at Z=0, and framing raises the XR far clip distance when that plane
-is farther away than the geometry. Look down to see the floor.
+is farther away than the geometry. The desktop XR mirror has separate floor
+and clipping options, which the add-on synchronizes while using Native Floor.
+The native floor can be occluded by terrain. Look down toward an open area.
+In **VR Extras → Grid**, **Copy Floor Diagnostics** captures the last frame,
+XR and mirror settings, viewing direction and possible geometry occlusion.
 
 After choosing a mesh, reopen **Frame Object** and toggle **Edit Mode** to
 enter or exit Blender's native mesh Edit Mode with vertex selection active.

@@ -1,6 +1,6 @@
 import bpy
 
-from . import (actions, catalog, controllers, measure, native, operators, paint, physics, pose, primitives, puppet,
+from . import (actions, catalog, controllers, measure, native, navigation, operators, paint, physics, pose, primitives, puppet,
                retopo, rig)
 
 
@@ -276,7 +276,11 @@ class VIEW3D_PT_vr_extras(bpy.types.Panel):
         col.prop(settings, "grid_show", text="Show")
         col.prop(settings, "grid_snap", text="Snap")
         col.prop(settings, "grid_size", text="Size")
-        col.prop(context.window_manager.xr_session_settings, "show_floor", text="Native Floor")
+        xr_settings = context.window_manager.xr_session_settings
+        col.prop(xr_settings, "show_floor", text="Native Floor")
+        if xr_settings.shading.type == 'SOLID':
+            col.prop(xr_settings.shading, "show_xray", text="XR X-Ray")
+        col.operator("vrsculpt.copy_floor_diagnostics", icon='COPYDOWN')
 
         col = layout.column(heading="Navigation")
         col.prop(settings, "nav_mode", text="Thumbsticks")
@@ -410,8 +414,20 @@ class VRSCULPT_OT_forget_controllers(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class VRSCULPT_OT_copy_floor_diagnostics(bpy.types.Operator):
+    """Copy the native XR floor state, framing coordinates and visibility rays"""
+
+    bl_idname = "vrsculpt.copy_floor_diagnostics"
+    bl_label = "Copy Floor Diagnostics"
+
+    def execute(self, context):
+        context.window_manager.clipboard = navigation.floor_diagnostics(context)
+        self.report({'INFO'}, "VR floor diagnostics copied")
+        return {'FINISHED'}
+
+
 classes = (VIEW3D_PT_vr_sculpt, VIEW3D_PT_vr_extras, VIEW3D_PT_vr_primitive, VRSCULPT_OT_choose_primitive,
-           VRSCULPT_OT_fetch_controllers, VRSCULPT_OT_forget_controllers)
+           VRSCULPT_OT_fetch_controllers, VRSCULPT_OT_forget_controllers, VRSCULPT_OT_copy_floor_diagnostics)
 
 
 def register():
