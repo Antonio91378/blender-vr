@@ -219,7 +219,7 @@ def frame_picker_open():
 
 def toggle_frame_picker(context):
     """Choose geometry in the active view layer, using the hand panel's paginated picker."""
-    from . import navigation
+    from . import grid, navigation
 
     if frame_picker_open():
         close_picker()
@@ -235,7 +235,9 @@ def toggle_frame_picker(context):
     def choose(name):
         obj = context.view_layer.objects.get(name)
         if obj is not None and can_frame(obj):
-            navigation.frame_object(context, obj)
+            corners = navigation.frame_object(context, obj)
+            if corners is not None:
+                grid.set_frame(context.scene, obj, corners)
 
     open_picker("Frame Object" if names else "No visible geometry", [Option(name, name) for name in names],
                 active.name if active else None, choose)
@@ -294,11 +296,19 @@ def _pager(prefix, page, pages, set_page):
     ]
 
 
-def _picker_rows():
+def _picker_rows(context):
     p = _picker
     in_category = p["category"] is not None and len(p["categories"]) > 1
     out = [[vr_ui.icon_button("picker_back", "back", _back, "Back"),
             vr_ui.title(p["category"] if in_category else p["title"], p["title"] if in_category else "")]]
+    if frame_picker_open():
+        settings = context.scene.vr_sculpt
+        out.append([
+            vr_ui.toggle("frame_grid", "Floor Grid", settings.frame_grid, _toggle(settings, "frame_grid"),
+                         icon="grid"),
+            vr_ui.toggle("frame_vertices", "Vertices", settings.frame_vertices,
+                         _toggle(settings, "frame_vertices")),
+        ])
     if p["category"] is None:
         current_cat = next((o.category for o in p["options"] if o.value == p["current"]), None)
         cells = []
@@ -317,7 +327,8 @@ def _picker_rows():
                  vr_ui.button("opt_" + str(o.value), o.label, (lambda v=o.value: _pick(v)),
                               active=o.value == p["current"]) for i, o in enumerate(options)]
         # One row more than a page fits where the pager would go: no second page for one or two options.
-        per_page = cols * (PICKER_ROWS + 1) if len(cells) <= cols * (PICKER_ROWS + 1) else cols * PICKER_ROWS
+        rows = PICKER_ROWS - int(frame_picker_open())
+        per_page = cols * (rows + 1) if len(cells) <= cols * (rows + 1) else cols * rows
         shown, page, pages = _paged(cells, p["page"], per_page)
         out += _grid(shown, cols)
     if pages > 1:
@@ -337,7 +348,7 @@ def panel(context):
     if _sheet == 'SIMULATION' and settings.mode != 'PHYSICS':
         close_sheet(context)
     if _picker is not None:
-        content = _picker_rows()
+        content = _picker_rows(context)
     elif _sheet == 'SETTINGS':
         content = _settings_rows(context, settings)
     elif _sheet == 'KIT':

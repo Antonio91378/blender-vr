@@ -84,6 +84,8 @@ def _draw_scene(context, ss, settings, xr):
         gpu.state.depth_test_set('NONE')
         grid.draw(settings, tips, scale)
         gpu.state.blend_set('NONE')
+    if xr:
+        grid.draw_frame(context, settings)
     measure.draw(context, ss, scale)
     from . import lookdev
     lookdev.draw(context, ss, tips, scale)  # The Light tool's gizmos (the headset doesn't draw lights).
@@ -465,12 +467,17 @@ def _draw_bounds(shader, obj, color):
 
 
 def register():
+    bpy.app.handlers.depsgraph_update_post.append(grid.invalidate_vertices)
+    bpy.app.handlers.load_pre.append(grid.clear_frame)
     for region in ('XR', 'WINDOW'):
         _handles.append((region, bpy.types.SpaceView3D.draw_handler_add(_draw, (region == 'XR',), region,
                                                                         'POST_VIEW')))
 
 
 def unregister():
+    bpy.app.handlers.depsgraph_update_post.remove(grid.invalidate_vertices)
+    bpy.app.handlers.load_pre.remove(grid.clear_frame)
+    grid.clear_frame()
     for region, h in _handles:
         bpy.types.SpaceView3D.draw_handler_remove(h, region)
     _handles.clear()

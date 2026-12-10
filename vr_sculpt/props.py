@@ -293,6 +293,12 @@ class VRSculptSettings(bpy.types.PropertyGroup):
     onion_count: IntProperty(name="Onion Count", description="Ghosts on each side", default=1, min=1, max=4)
     onion_step: IntProperty(name="Onion Step", description="Frames between ghosts (Frame Step)", default=5, min=1,
                             soft_max=24)
+    frame_grid: BoolProperty(
+        name="Floor Grid", description="Show a reference grid near the last framed object in VR", default=True,
+    )
+    frame_vertices: BoolProperty(
+        name="Vertices", description="Inspect the last framed mesh's vertices in VR",
+    )
     # 3D grid.
     grid_show: BoolProperty(name="Show Grid", description="Show a 3D grid of points around the controller tips")
     grid_snap: BoolProperty(

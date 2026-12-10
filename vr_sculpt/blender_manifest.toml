@@ -1,8 +1,8 @@
 schema_version = "1.0.0"
 
-id = "vr_sculpt"
-version = "0.14.0"
-name = "VR Sculpt (prototype)"
+id = "vr_sculpt_datamine"
+version = "0.14.0-alpha.3"
+name = "VR Sculpt Datamine"
 tagline = "Sculpt meshes with VR controllers during a VR session"
 maintainer = "el-germi"
 type = "add-on"

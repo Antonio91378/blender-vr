@@ -732,6 +732,14 @@ geometry far from the origin. While in VR, click the right stick, point at an
 object in the hand panel, and press the main trigger. The headset view moves
 to fit the object in front of you, preserving the original Studio RM coordinates.
 
+The picker also has **Floor Grid** and **Vertices** switches. Floor Grid
+adds a local reference grid below the framed object. Vertices overlays the
+source mesh's vertices for inspection while you continue to navigate in VR.
+
+For Windows updates, end the VR session and disable both **VR Sculpt** and
+**VR Sculpt Datamine** before selecting **Install from Disk**. Keep Blender
+open, then enable only **VR Sculpt Datamine** after installing.
+
 To show headset and controller tracking in the Outliner, press **N** in the
 3D Viewport and enable **VR → VR Extras → Tracking → Objects**. While in VR,
 expand **VR Tracking** for **VR Headset**, **VR Hand Left**, and **VR Hand Right**.

@@ -116,6 +116,7 @@ def frame_object(context, obj):
     reset_translation()
     translate(ss, (float(t) - float(v) for t, v in zip(target, ss.viewer_pose_location)))
     _frame_generation += 1
+    return corners
 
 
 def ramp(value):
