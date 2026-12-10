@@ -16,7 +16,7 @@ import bpy
 
 from . import (actions, anim, camera, catalog, curves, desktop, generic, hardsurface, hud, kit, measure, native, paint,
                physics, pose, presence, primitives, puppet, rest, retopo, rig, shading, strokes, symmetry, uv, vr_ui)
-from .props import BRUSH_ITEMS
+from .props import BRUSH_ITEMS, FLY_MAX_MULTIPLIER
 
 # The Python engine's brushes wear the pictures of Blender's brushes they work like.
 PYTHON_LOOKALIKES = {'DRAW': "Draw", 'SMOOTH': "Smooth", 'GRAB': "Grab", 'INFLATE': "Inflate/Deflate"}
@@ -365,7 +365,7 @@ def _picker_rows(context):
                                     tip="Restore one scene meter per physical meter around the headset")
         out.append([edit_button, scale_button])
         speed = vr_ui.slider("fly_multiplier", "Fly Speed", settings.fly_speed_multiplier,
-                             1, navigation.FLY_MAX_MULTIPLIER,
+                             1, FLY_MAX_MULTIPLIER,
                              lambda value: setattr(settings, "fly_speed_multiplier", value),
                              integer=True, fmt=lambda value: f"{int(value)}x")
         out.append([speed])

@@ -1,7 +1,6 @@
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 
-from .navigation import FLY_MAX_MULTIPLIER
 from .strokes import PALETTE
 
 BRUSH_ITEMS = (
@@ -10,6 +9,8 @@ BRUSH_ITEMS = (
     ('GRAB', "Grab", "Grab vertices and move/rotate them with the controller"),
     ('INFLATE', "Inflate", "Push each vertex along its own normal (other hand deflates)"),
 )
+
+FLY_MAX_MULTIPLIER = 50
 
 RADIUS_STEPS = (0.01, 0.02, 0.04, 0.08, 0.16)
 

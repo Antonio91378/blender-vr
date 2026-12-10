@@ -50,7 +50,6 @@ FLOOR_RATE = 12.0  # Walk: how fast the floor height catches up (1/seconds)
 GRAB_ACTION = "nav_grab"  # the stock grip action, rebound to vrsculpt.grab (actions.py)
 GRAB_MIN_SPAN = 0.02  # meters between the hands below which two grips don't zoom or turn
 GRAB_SCALE = (1e-3, 1e4)  # the navigation scale a two-hand zoom stays within
-FLY_MAX_MULTIPLIER = 50
 GRAB_ALIVE = 0.25  # seconds without a step after which a grab counts as gone (a modal Blender dropped)
 
 
