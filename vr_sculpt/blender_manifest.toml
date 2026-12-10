@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "vr_sculpt_datamine"
-version = "0.14.0-alpha.7"
+version = "0.14.0-alpha.8"
 name = "VR Sculpt Datamine"
 tagline = "Sculpt meshes with VR controllers during a VR session"
 maintainer = "el-germi"

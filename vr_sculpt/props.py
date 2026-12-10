@@ -1,6 +1,7 @@
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 
+from .navigation import FLY_MAX_MULTIPLIER
 from .strokes import PALETTE
 
 BRUSH_ITEMS = (
@@ -314,6 +315,11 @@ class VRSculptSettings(bpy.types.PropertyGroup):
     nav_speed: FloatProperty(
         name="Move Speed", description="Thumbstick movement speed at full tilt (meters per second, hand space)",
         default=1.5, min=0.1, soft_max=10.0, unit='VELOCITY')
+    fly_speed_multiplier: IntProperty(
+        name="Fly Speed Multiplier",
+        description="Multiply the Fly translation speed, including ascent and descent",
+        default=1, min=1, max=FLY_MAX_MULTIPLIER,
+    )
     nav_turn: FloatProperty(
         name="Snap Turn", description="Angle of one snap turn in Walk mode",
         default=0.5235988, min=0.0872665, max=1.5707963, subtype='ANGLE')

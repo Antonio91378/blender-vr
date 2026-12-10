@@ -50,6 +50,7 @@ FLOOR_RATE = 12.0  # Walk: how fast the floor height catches up (1/seconds)
 GRAB_ACTION = "nav_grab"  # the stock grip action, rebound to vrsculpt.grab (actions.py)
 GRAB_MIN_SPAN = 0.02  # meters between the hands below which two grips don't zoom or turn
 GRAB_SCALE = (1e-3, 1e4)  # the navigation scale a two-hand zoom stays within
+FLY_MAX_MULTIPLIER = 50
 GRAB_ALIVE = 0.25  # seconds without a step after which a grab counts as gone (a modal Blender dropped)
 
 
@@ -90,6 +91,38 @@ def set_navigation(ss, matrix, scale=False):
         ss.navigation_scale = size[0]
 
 
+def real_scale(context):
+    """Restore one world meter per physical meter around the tracked eye position."""
+    global _frame_generation
+    wm = context.window_manager
+    ss = wm.xr_session_state
+    if ss is None or not bpy.types.XrSessionState.is_running(context):
+        return False
+
+    units = context.scene.unit_settings
+    meters_per_unit = units.scale_length if units.system != 'NONE' else 1.0
+    current_scale = ss.navigation_scale
+    # Blender reports the view/navigation scale separately from the landmark's base scale.
+    world_meters_per_physical_meter = ss.viewer_scale * wm.xr_session_settings.base_scale * meters_per_unit
+    if not math.isfinite(world_meters_per_physical_meter) or world_meters_per_physical_meter <= 0.0:
+        return False
+    if math.isclose(world_meters_per_physical_meter, 1.0, rel_tol=1e-6):
+        return True
+
+    target_scale = current_scale / world_meters_per_physical_meter
+    eye = tuple(ss.viewer_pose_location)
+    location = tuple(ss.navigation_location)
+    ss.navigation_scale = target_scale
+    if not math.isclose(ss.navigation_scale, target_scale, rel_tol=1e-6):
+        ss.navigation_scale = current_scale
+        return False  # This Blender session's clipping settings limit the available navigation scales.
+    change = ss.navigation_scale / current_scale - 1.0
+    reset_translation()
+    translate(ss, (change * (origin - viewer) for origin, viewer in zip(location, eye)))
+    _frame_generation += 1
+    return True
+
+
 def frame_object(context, obj):
     """Frame evaluated world bounds with a one-time navigation translation."""
     global _frame_generation
@@ -125,6 +158,11 @@ def ramp(value):
     return t * t
 
 
+def movement_speed(settings):
+    """Fly's multiplier is independent of grip zoom and leaves Walk speed unchanged."""
+    return settings.nav_speed * (settings.fly_speed_multiplier if settings.nav_mode == 'FLY' else 1)
+
+
 def move(ss, settings, x, y, value, dt):
     """Move the viewer along its right (x) / forward (y) directions."""
     rot = Quaternion(ss.viewer_pose_rotation)
@@ -138,13 +176,13 @@ def move(ss, settings, x, y, value, dt):
         forward.normalize()
     if right.length > 1e-6:
         right.normalize()
-    delta = (right * x + forward * y) * settings.nav_speed * ss.viewer_scale * ramp(value) * dt
+    delta = (right * x + forward * y) * movement_speed(settings) * ss.viewer_scale * ramp(value) * dt
     translate(ss, delta)
     return delta
 
 
 def lift(ss, settings, sign, value, dt):
-    delta = Vector((0.0, 0.0, sign * settings.nav_speed * ss.viewer_scale * ramp(value) * dt))
+    delta = Vector((0.0, 0.0, sign * movement_speed(settings) * ss.viewer_scale * ramp(value) * dt))
     translate(ss, delta)
     return delta
 

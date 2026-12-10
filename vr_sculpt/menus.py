@@ -351,11 +351,26 @@ def _picker_rows(context):
     out = [[vr_ui.icon_button("picker_back", "back", _back, "Back"),
             vr_ui.title(p["category"] if in_category else p["title"], p["title"] if in_category else "")]]
     if frame_picker_open():
+        from . import navigation
+
+        settings = context.scene.vr_sculpt
         obj = edit_mesh_target(context)
         edit_button = (vr_ui.toggle("frame_edit", "Edit Mode", obj.mode == 'EDIT',
                                     lambda: toggle_mesh_edit(context))
                        if obj is not None else vr_ui.label("Frame a mesh to edit"))
-        out.append([edit_button])
+        def restore_scale():
+            p["scale_failed"] = not navigation.real_scale(context)
+
+        scale_button = vr_ui.button("real_scale", "Real Scale 1:1", restore_scale,
+                                    tip="Restore one scene meter per physical meter around the headset")
+        out.append([edit_button, scale_button])
+        speed = vr_ui.slider("fly_multiplier", "Fly Speed", settings.fly_speed_multiplier,
+                             1, navigation.FLY_MAX_MULTIPLIER,
+                             lambda value: setattr(settings, "fly_speed_multiplier", value),
+                             integer=True, fmt=lambda value: f"{int(value)}x")
+        out.append([speed])
+        if p.get("scale_failed"):
+            out.append([vr_ui.label("Real scale unavailable in this session")])
     if p["category"] is None:
         current_cat = next((o.category for o in p["options"] if o.value == p["current"]), None)
         cells = []
@@ -374,7 +389,7 @@ def _picker_rows(context):
                  vr_ui.button("opt_" + str(o.value), o.label, (lambda v=o.value: _pick(v)),
                               active=o.value == p["current"]) for i, o in enumerate(options)]
         # One row more than a page fits where the pager would go: no second page for one or two options.
-        rows = PICKER_ROWS - int(frame_picker_open())
+        rows = PICKER_ROWS - (2 + int(p.get("scale_failed", False)) if frame_picker_open() else 0)
         per_page = cols * (rows + 1) if len(cells) <= cols * (rows + 1) else cols * rows
         shown, page, pages = _paged(cells, p["page"], per_page)
         out += _grid(shown, cols)

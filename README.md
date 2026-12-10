@@ -732,6 +732,11 @@ geometry far from the origin. While in VR, click the right stick, point at an
 object in the hand panel, and press the main trigger. The headset view moves
 to fit the object in front of you, preserving the original Studio RM coordinates.
 
+Use **Real Scale 1:1** in the same picker to return from grip zoom to the
+scene's physical scale while keeping the headset at its current position.
+For unitless scenes, one Blender unit counts as one meter. **Fly Speed**
+multiplies the current Fly movement speed by 1–50, including ascent and descent.
+
 Floor visibility follows Blender's native VR Scene Inspection controls.
 **VR Extras → Grid → Floor Clip End** exposes Blender's native XR clipping
 distance as a manual setting. Blender controls the fade and spacing of the
