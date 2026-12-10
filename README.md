@@ -732,13 +732,10 @@ geometry far from the origin. While in VR, click the right stick, point at an
 object in the hand panel, and press the main trigger. The headset view moves
 to fit the object in front of you, preserving the original Studio RM coordinates.
 
-The picker also has **Native Floor** and **Edit Mode** switches. Native Floor
-controls Blender's XR **Display Grid Floor**. The native grid uses a fixed,
-adjustable **Floor Clip End** under **VR Extras → Grid**, defaulting to 20,000.
-Blender itself fades the native grid and picks its visible line spacing.
-Head movement changes neither the clip setting nor navigation zoom. Use both
-grips to zoom. XR mirror settings follow the floor control during the session.
-**Copy Floor Diagnostics** captures the frame, zoom, and floor visibility rays.
+Floor visibility follows Blender's native VR Scene Inspection controls.
+**VR Extras → Grid → Floor Clip End** exposes Blender's native XR clipping
+distance as a manual setting. Blender controls the fade and spacing of the
+grid. The add-on does not recalculate floor range in response to head motion.
 
 After choosing a mesh, reopen **Frame Object** and toggle **Edit Mode** to
 enter or exit Blender's native mesh Edit Mode with vertex selection active.

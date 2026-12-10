@@ -13,12 +13,6 @@ BRUSH_ITEMS = (
 RADIUS_STEPS = (0.01, 0.02, 0.04, 0.08, 0.16)
 
 
-def _update_floor_clip_end(_settings, context):
-    if context.window_manager and bpy.types.XrSessionState.is_running(context):
-        from . import navigation
-        navigation.apply_native_floor_range(context)
-
-
 class VRSculptSettings(bpy.types.PropertyGroup):
     enabled: BoolProperty(
         name="Sculpt With Triggers",
@@ -299,11 +293,6 @@ class VRSculptSettings(bpy.types.PropertyGroup):
     onion_count: IntProperty(name="Onion Count", description="Ghosts on each side", default=1, min=1, max=4)
     onion_step: IntProperty(name="Onion Step", description="Frames between ghosts (Frame Step)", default=5, min=1,
                             soft_max=24)
-    native_floor_clip_end: FloatProperty(
-        name="Floor Clip End", description="Fixed far clipping distance for the native XR floor",
-        default=20000.0, min=1.0, soft_max=100000.0, subtype='DISTANCE', update=_update_floor_clip_end,
-    )
-
     # 3D grid.
     grid_show: BoolProperty(name="Show Grid", description="Show a 3D grid of points around the controller tips")
     grid_snap: BoolProperty(

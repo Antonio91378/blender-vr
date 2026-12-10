@@ -135,9 +135,6 @@ def on_xr_session_start_pre(_context):
         return
     # Our cursor is drawn by an add-on draw handler, which the headset only shows with this on.
     context.window_manager.xr_session_settings.show_custom_overlays = True
-    from . import navigation
-    if context.scene.vr_sculpt.enabled and context.window_manager.xr_session_settings.show_floor:
-        navigation.apply_native_floor_range(context)
     # Draw mode's Note strokes are annotations.
     context.window_manager.xr_session_settings.show_annotation = True
     # Our own controllers instead of Blender's (put back when the session ends).

@@ -351,18 +351,11 @@ def _picker_rows(context):
     out = [[vr_ui.icon_button("picker_back", "back", _back, "Back"),
             vr_ui.title(p["category"] if in_category else p["title"], p["title"] if in_category else "")]]
     if frame_picker_open():
-        from . import navigation
-
-        xr_settings = context.window_manager.xr_session_settings
         obj = edit_mesh_target(context)
         edit_button = (vr_ui.toggle("frame_edit", "Edit Mode", obj.mode == 'EDIT',
                                     lambda: toggle_mesh_edit(context))
                        if obj is not None else vr_ui.label("Frame a mesh to edit"))
-        out.append([
-            vr_ui.toggle("frame_grid", "Native Floor", xr_settings.show_floor,
-                         lambda: navigation.toggle_native_floor(context), icon="grid"),
-            edit_button,
-        ])
+        out.append([edit_button])
     if p["category"] is None:
         current_cat = next((o.category for o in p["options"] if o.value == p["current"]), None)
         cells = []

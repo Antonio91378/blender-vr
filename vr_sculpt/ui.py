@@ -1,6 +1,6 @@
 import bpy
 
-from . import (actions, catalog, controllers, measure, native, navigation, operators, paint, physics, pose, primitives, puppet,
+from . import (actions, catalog, controllers, measure, native, operators, paint, physics, pose, primitives, puppet,
                retopo, rig)
 
 
@@ -276,15 +276,7 @@ class VIEW3D_PT_vr_extras(bpy.types.Panel):
         col.prop(settings, "grid_show", text="Show")
         col.prop(settings, "grid_snap", text="Snap")
         col.prop(settings, "grid_size", text="Size")
-        xr_settings = context.window_manager.xr_session_settings
-        if operators.session_running(context):
-            col.operator("vrsculpt.toggle_native_floor", depress=xr_settings.show_floor)
-        else:
-            col.prop(xr_settings, "show_floor", text="Native Floor")
-        col.prop(settings, "native_floor_clip_end")
-        if xr_settings.shading.type == 'SOLID':
-            col.prop(xr_settings.shading, "show_xray", text="XR X-Ray")
-        col.operator("vrsculpt.copy_floor_diagnostics", icon='COPYDOWN')
+        col.prop(context.window_manager.xr_session_settings, "clip_end", text="Floor Clip End")
 
         col = layout.column(heading="Navigation")
         col.prop(settings, "nav_mode", text="Thumbsticks")
@@ -418,32 +410,8 @@ class VRSCULPT_OT_forget_controllers(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class VRSCULPT_OT_toggle_native_floor(bpy.types.Operator):
-    """Show or hide Blender's native XR floor"""
-
-    bl_idname = "vrsculpt.toggle_native_floor"
-    bl_label = "Native Floor"
-
-    def execute(self, context):
-        navigation.toggle_native_floor(context)
-        return {'FINISHED'}
-
-
-class VRSCULPT_OT_copy_floor_diagnostics(bpy.types.Operator):
-    """Copy the native XR floor state, framing coordinates and visibility rays"""
-
-    bl_idname = "vrsculpt.copy_floor_diagnostics"
-    bl_label = "Copy Floor Diagnostics"
-
-    def execute(self, context):
-        context.window_manager.clipboard = navigation.floor_diagnostics(context)
-        self.report({'INFO'}, "VR floor diagnostics copied")
-        return {'FINISHED'}
-
-
 classes = (VIEW3D_PT_vr_sculpt, VIEW3D_PT_vr_extras, VIEW3D_PT_vr_primitive, VRSCULPT_OT_choose_primitive,
-           VRSCULPT_OT_fetch_controllers, VRSCULPT_OT_forget_controllers,
-           VRSCULPT_OT_toggle_native_floor, VRSCULPT_OT_copy_floor_diagnostics)
+           VRSCULPT_OT_fetch_controllers, VRSCULPT_OT_forget_controllers)
 
 
 def register():
