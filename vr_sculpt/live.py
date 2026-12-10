@@ -8,7 +8,7 @@ import time
 
 import bpy
 
-from . import (camera, controllers, desktop, kit, lookdev, native, onion, operators, paths, physics, puppet, rest, rig,
+from . import (camera, controllers, desktop, kit, lookdev, native, navigation, onion, operators, paths, physics, puppet, rest, rig,
                tracking, uv)
 
 FAST = 1.0 / 90.0
@@ -29,6 +29,7 @@ def _tick():
         kit.tick(context)
         _rest_tick(context)
         if not operators.session_running(context):
+            navigation.reset_translation()
             if puppet.active():
                 puppet.end_session(context)
             controllers.tick(context, False)  # Blender's controllers back as they were.

@@ -53,12 +53,36 @@ GRAB_SCALE = (1e-3, 1e4)  # the navigation scale a two-hand zoom stays within
 GRAB_ALIVE = 0.25  # seconds without a step after which a grab counts as gone (a modal Blender dropped)
 
 
+# Blender stores the XR navigation location as float32. Keep unrounded stick motion
+# between updates so small movements still accumulate at georeferenced coordinates.
+_translation = None
+_frame_generation = 0
+
+
+def translate(ss, delta):
+    global _translation
+    current = tuple(ss.navigation_location)
+    if _translation is None or _translation[0] != ss or _translation[1] != current:
+        precise = current
+    else:
+        precise = _translation[2]
+    precise = tuple(value + offset for value, offset in zip(precise, delta))
+    ss.navigation_location = Vector(precise)
+    _translation = (ss, tuple(ss.navigation_location), precise)
+
+
+def reset_translation():
+    global _translation
+    _translation = None
+
+
 def navigation_matrix(ss):
     s = ss.navigation_scale
     return Matrix.LocRotScale(Vector(ss.navigation_location), Quaternion(ss.navigation_rotation), Vector((s, s, s)))
 
 
 def set_navigation(ss, matrix, scale=False):
+    reset_translation()
     loc, rot, size = matrix.decompose()
     ss.navigation_location = loc
     ss.navigation_rotation = rot
@@ -67,7 +91,8 @@ def set_navigation(ss, matrix, scale=False):
 
 
 def frame_object(context, obj):
-    """Frame evaluated world bounds by translating the tracked view, without moving the object."""
+    """Frame evaluated world bounds with a one-time navigation translation."""
+    global _frame_generation
     ss = context.window_manager.xr_session_state
     if ss is None or not bpy.types.XrSessionState.is_running(context):
         return
@@ -88,7 +113,9 @@ def frame_object(context, obj):
     far = (distance - min(p.z for p in relative)) / ss.viewer_scale
     if far >= settings.clip_end:
         settings.clip_end = far * 1.1
-    ss.navigation_location = Vector(ss.navigation_location) + (target - Vector(ss.viewer_pose_location))
+    reset_translation()
+    translate(ss, (float(t) - float(v) for t, v in zip(target, ss.viewer_pose_location)))
+    _frame_generation += 1
 
 
 def ramp(value):
@@ -111,22 +138,23 @@ def move(ss, settings, x, y, value, dt):
     if right.length > 1e-6:
         right.normalize()
     delta = (right * x + forward * y) * settings.nav_speed * ss.viewer_scale * ramp(value) * dt
-    ss.navigation_location = Vector(ss.navigation_location) + delta
+    translate(ss, delta)
     return delta
 
 
 def lift(ss, settings, sign, value, dt):
     delta = Vector((0.0, 0.0, sign * settings.nav_speed * ss.viewer_scale * ramp(value) * dt))
-    ss.navigation_location = Vector(ss.navigation_location) + delta
+    translate(ss, delta)
     return delta
 
 
 def turn(ss, angle):
     """Rotate the world around the viewer (about the vertical axis)."""
-    pivot = Vector(ss.viewer_pose_location)
-    pivot.z = 0.0
-    m = Matrix.Translation(pivot) @ Matrix.Rotation(angle, 4, 'Z') @ Matrix.Translation(-pivot)
-    set_navigation(ss, m @ navigation_matrix(ss))
+    offset = Vector(ss.viewer_pose_location) - Vector(ss.navigation_location)
+    offset.z = 0.0
+    rotation = Quaternion((0.0, 0.0, 1.0), angle)
+    translate(ss, offset - rotation @ offset)
+    ss.navigation_rotation = rotation @ Quaternion(ss.navigation_rotation)
 
 
 def floor_below(context, ss):
@@ -149,9 +177,12 @@ class FloorFollower:
     def __init__(self, context, ss):
         self.floor = floor_below(context, ss)
         self.pending = 0.0
+        self.frame_generation = _frame_generation
 
     def step(self, context, ss, dt):
         z = floor_below(context, ss)
+        if self.frame_generation != _frame_generation:
+            self.floor, self.pending, self.frame_generation = z, 0.0, _frame_generation
         if z is not None:
             if self.floor is None:
                 self.floor = z
@@ -164,13 +195,12 @@ class FloorFollower:
 
     def apply(self, ss, d):
         if abs(d) > 1e-9:
-            loc = Vector(ss.navigation_location)
-            loc.z += d
-            ss.navigation_location = loc
+            translate(ss, (0.0, 0.0, d))
             self.pending -= d
 
     def finish(self, ss):
-        self.apply(ss, self.pending)
+        if self.frame_generation == _frame_generation:
+            self.apply(ss, self.pending)
 
 
 class VRSCULPT_OT_navigate(bpy.types.Operator):
@@ -310,9 +340,13 @@ class Grab:
         self.start = None  # hand index -> tracking (location, rotation), from when the hands changed
         self.nav0 = None
         self.last = None  # the world poses last read, to skip stale ones
+        self.frame_generation = _frame_generation
 
     def step(self, ss, settings, world):
         """world: hand index -> (location, rotation) in world space, the hands that hold."""
+        if self.frame_generation != _frame_generation:
+            self.__init__()
+            return False  # Re-anchor the grab using the next post-teleport tracking sample.
         reading = tuple((i, tuple(p), tuple(q)) for i, (p, q) in sorted(world.items()))
         if reading == self.last:
             # No new tracking since we last moved the world: the poses are still the ones read with the
